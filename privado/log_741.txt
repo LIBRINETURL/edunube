@@ -1,5 +1,17 @@
 
-[Registro de sesión: 30/11/2026, 0:05:25]
+[Registro de sesiÃ³n: 30/11/2026, 0:05:25]
+  - ID de SesiÃ³n: 741
+  - Apodo: Usuario AnÃ³nimo
+  - IP: 85.86.57.224
+  - Dispositivo:
+    - Sistema Operativo: Windows
+    - Navegador: Chromium v158, Not.A/Brand v24, Google Chrome v158
+    - Dimensiones de Pantalla: 1280x720
+    - BaterÃ­a: 0% (Cargando: SÃ­)
+  - Acciones Realizadas:
+    - [30/11/2026, 0:05:25] SesiÃ³n iniciada. ID: 741 (Usuario: Usuario AnÃ³nimo)
+--------------------------------------------------
+[Registro de sesión: 30/11/2026, 0:05:43]
   - ID de Sesión: 741
   - Apodo: Usuario Anónimo
   - IP: 85.86.57.224
@@ -9,5 +21,5 @@
     - Dimensiones de Pantalla: 1280x720
     - Batería: 0% (Cargando: Sí)
   - Acciones Realizadas:
-    - [30/11/2026, 0:05:25] Sesión iniciada. ID: 741 (Usuario: Usuario Anónimo)
+    - [30/11/2026, 0:05:43] Descargar archivo: "0AULIA/LENGUA/2ºTRIMESTRE/SINTAXIS/3- Complementos del verbo.pdf"
 --------------------------------------------------
