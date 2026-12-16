@@ -6,6 +6,16 @@
   "color": "gold",
   "cartas": [
     {
+      "id": "msg-1797442082601",
+      "sender": "Yo",
+      "content": "Como etsas ? Depsues de mates , kja ja ja aj , que feliz yo del pasado , ahora estaras bien jodido",
+      "stamp": "🎅",
+      "date": "16 dic",
+      "read": false,
+      "documentoArchivo": null,
+      "documentoSize": null
+    },
+    {
       "id": "santa-welcome",
       "sender": "Papá Noel 🎅",
       "stamp": "🎄",
