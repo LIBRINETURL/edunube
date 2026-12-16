@@ -1,0 +1,18 @@
+{
+  "nombreBuzon": "Buzón de Antonio Garcia Blaya",
+  "id": "1JFVRH",
+  "claveDesbloqueo": "AGENGER",
+  "welcomeMsg": "Bienvenido a mi buzon .Aqui muere la esperanza",
+  "color": "gold",
+  "cartas": [
+    {
+      "id": "santa-welcome",
+      "sender": "Papá Noel 🎅",
+      "stamp": "🎄",
+      "date": "16 dic",
+      "read": false,
+      "documentoArchivo": null,
+      "content": "¡Ho, ho, ho! ¡Feliz fin de trimestre, Antonio Garcia Blaya!\n\nYa es Navidad y llegan las merecidas vacaciones. Tu buzón estará recibiendo cartas de tus compañeros y amigos.\n\n¡Disfruta mucho de tus cartas este 22 de diciembre!"
+    }
+  ]
+}
