@@ -1,0 +1,19 @@
+{
+  "nombreBuzon": "Buzón de sfd",
+  "owner": "sfd",
+  "id": "PFQRHP",
+  "claveDesbloqueo": "fsd",
+  "welcomeMsg": "¡Déjame una carta con tus mejores deseos para esta Navidad!",
+  "color": "red",
+  "cartas": [
+    {
+      "id": "santa-welcome",
+      "sender": "Papá Noel 🎅",
+      "stamp": "🎄",
+      "date": "17 dic",
+      "read": false,
+      "documentoArchivo": null,
+      "content": "¡Ho, ho, ho! ¡Feliz fin de trimestre, sfd!\n\nYa es Navidad y llegan las merecidas vacaciones. Tu buzón estará recibiendo cartas de tus compañeros y amigos.\n\n¡Disfruta mucho de tus cartas este 22 de diciembre!"
+    }
+  ]
+}
