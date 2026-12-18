@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocPermiso - Editor de Archivos con Permiso</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons para iconografía limpia -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos personalizados para barras de desplazamiento suaves */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Animaciones para toasts y modales */
+        @keyframes slideInUp {
+            from { transform: translateY(1rem); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-toast {
+            animation: slideInUp 0.25s ease-out forwards;
+        }
+        .animate-modal {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased h-screen flex flex-col overflow-hidden">
+
+    <!-- Barra de navegación superior -->
+    <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between shrink-0 z-20 shadow-sm">
+        <div class="flex items-center gap-3">
+            <!-- Botón de menú para móvil -->
+            <button id="toggleSidebarBtn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors" title="Mostrar/Ocultar archivos">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200">
+                    <i data-lucide="file-lock-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 leading-tight text-base sm:text-lg tracking-tight">DocPermiso</h1>
+                    <p class="text-[11px] text-slate-500 hidden sm:block">Editor de archivos con control de permisos</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Acciones principales de la cabecera -->
+        <div class="flex items-center gap-2">
+            <button id="openDeviceBtn" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors" title="Abrir archivo existente del dispositivo">
+                <i data-lucide="folder-open" class="w-4 h-4 text-slate-600"></i>
+                <span>Abrir existente</span>
+            </button>
+            <button id="newFileBtn" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors" title="Crear un nuevo archivo">
+                <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Nuevo archivo</span>
+            </button>
+            <button id="saveFileBtn" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] rounded-xl shadow-sm shadow-indigo-200 transition-all" title="Guardar archivo (Ctrl+S)">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Guardar archivo</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Contenedor principal -->
+    <div class="flex flex-1 overflow-hidden relative">
+
+        <!-- Overlay para móvil cuando el sidebar está abierto -->
+        <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-30 hidden lg:hidden"></div>
+
+        <!-- Panel lateral: Archivos guardados -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-80 max-w-[85vw] bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="files" class="w-4 h-4 text-indigo-600"></i>
+                        Archivos guardados
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Haz clic para abrir y editar</p>
+                </div>
+                <span id="fileCountBadge" class="px-2 py-0.5 text-xs font-semibold bg-indigo-50 text-indigo-700 rounded-full">0</span>
+            </div>
+
+            <!-- Botón móvil para abrir archivo existente -->
+            <div class="p-3 border-b border-slate-100 sm:hidden">
+                <button id="openDeviceBtnMobile" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                    <i data-lucide="folder-open" class="w-4 h-4"></i>
+                    Abrir archivo existente
+                </button>
+            </div>
+
+            <!-- Lista de archivos -->
+            <div id="fileList" class="flex-1 overflow-y-auto p-3 space-y-2">
+                <!-- Se rellena dinámicamente con JavaScript -->
+            </div>
+
+            <!-- Información del modo de almacenamiento -->
+            <div class="p-3.5 border-t border-slate-100 bg-slate-50/80">
+                <div class="flex items-start gap-2.5 text-xs text-slate-600">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="font-medium text-slate-700" id="storageModeTitle">Comprobando API...</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed" id="storageModeDesc">
+                            Verificando soporte de File System Access API en tu navegador.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Área principal del editor -->
+        <main class="flex-1 flex flex-col overflow-hidden bg-slate-50">
+            <!-- Barra de herramientas del documento -->
+            <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <!-- Nombre y extensión -->
+                <div class="flex items-center gap-2 flex-1 min-w-[220px] max-w-lg">
+                    <div class="relative flex-1">
+                        <input
+                            type="text"
+                            id="fileNameInput"
+                            value="sin-titulo"
+                            placeholder="Nombre del archivo"
+                            class="w-full px-3 py-1.5 text-sm font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all"
+                        >
+                    </div>
+                    <select
+                        id="fileExtSelect"
+                        class="px-2.5 py-1.5 text-sm font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all cursor-pointer"
+                    >
+                        <option value=".txt">.txt</option>
+                        <option value=".md">.md</option>
+                        <option value=".json">.json</option>
+                        <option value=".html">.html</option>
+                    </select>
+                </div>
+
+                <!-- Indicador de estado y descarga -->
+                <div class="flex items-center gap-3">
+                    <div id="statusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span>Todo guardado</span>
+                    </div>
+
+                    <button id="downloadCopyBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-xl transition-all" title="Descargar una copia del archivo actual">
+                        <i data-lucide="download" class="w-3.5 h-3.5 text-slate-500"></i>
+                        <span class="hidden sm:inline">Descargar copia</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Área de edición de texto -->
+            <div class="flex-1 p-3 sm:p-6 overflow-hidden flex flex-col">
+                <div class="flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-400 transition-all">
+                    <!-- Banner informativo si el archivo actual está vinculado a un archivo real o guardado -->
+                    <div id="activeFileBanner" class="hidden px-4 py-2 bg-indigo-50/70 border-b border-indigo-100 flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-2 text-indigo-800 truncate">
+                            <i data-lucide="lock-open" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
+                            <span id="activeFileBannerText" class="truncate font-medium">Editando archivo guardado</span>
+                        </div>
+                        <span id="activeFileSourceBadge" class="shrink-0 ml-2 px-2 py-0.5 rounded-md bg-white text-indigo-700 border border-indigo-200 font-medium text-[11px]">
+                            Local
+                        </span>
+                    </div>
+
+                    <textarea
+                        id="editorTextarea"
+                        placeholder="Empieza a escribir aquí... Cuando quieras guardar o editar más tarde, pulsa 'Guardar archivo' (o Ctrl+S) y concede el permiso correspondiente."
+                        class="flex-1 w-full p-4 sm:p-6 resize-none focus:outline-none text-slate-800 text-sm sm:text-base leading-relaxed font-normal placeholder:text-slate-400"
+                        spellcheck="true"
+                    ></textarea>
+
+                    <!-- Barra de estado inferior con contadores -->
+                    <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 shrink-0">
+                        <div class="flex items-center gap-4">
+                            <span><strong id="wordCount" class="font-semibold text-slate-700">0</strong> palabras</span>
+                            <span><strong id="charCount" class="font-semibold text-slate-700">0</strong> caracteres</span>
+                            <span><strong id="lineCount" class="font-semibold text-slate-700">1</strong> líneas</span>
+                        </div>
+                        <div class="hidden sm:flex items-center gap-2 text-[11px] text-slate-400">
+                            <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600 font-sans">Ctrl</kbd>
+                            <span>+</span>
+                            <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600 font-sans">S</kbd>
+                            <span>para guardar rápido</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal de solicitud de permiso -->
+    <div id="permissionModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-modal">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="p-6">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+                    <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900" id="modalTitle">Permiso para guardar y editar</h3>
+                <p class="text-sm text-slate-600 mt-2 leading-relaxed" id="modalDesc">
+                    <strong>DocPermiso</strong> solicita permiso para guardar el archivo
+                    <span id="modalFileName" class="font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">sin-titulo.txt</span>
+                    y mantener acceso para que puedas <strong>abrirlo y editarlo posteriormente</strong>.
+                </p>
+
+                <div class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
+                    <div class="flex items-start gap-2.5 text-xs text-slate-600">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                        <span><strong>Escritura:</strong> Guardar el contenido y futuras modificaciones.</span>
+                    </div>
+                    <div class="flex items-start gap-2.5 text-xs text-slate-600">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                        <span><strong>Re-edición:</strong> Cargar el archivo desde el panel lateral en cualquier momento.</span>
+                    </div>
+                    <div class="flex items-start gap-2.5 text-xs text-slate-600">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                        <span><strong>Control total:</strong> Puedes revocar el permiso o eliminar el registro cuando quieras.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                <button id="cancelPermissionBtn" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl transition-colors">
+                    Cancelar
+                </button>
+                <button id="grantPermissionBtn" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm shadow-indigo-200 transition-all">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span>Permitir y Guardar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de confirmación para revocar permiso / eliminar -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-modal">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="p-6">
+                <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">Revocar permiso y eliminar</h3>
+                <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                    ¿Seguro que deseas revocar el permiso y quitar <span id="deleteFileName" class="font-semibold text-slate-900"></span> de la lista de archivos guardados?
+                </p>
+            </div>
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button id="cancelDeleteBtn" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl transition-colors">
+                    Cancelar
+                </button>
+                <button id="confirmDeleteBtn" class="px-3.5 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-colors">
+                    Revocar y eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenedor de notificaciones Toast -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <script>
+        /**
+         * DocPermiso - Lógica principal de la aplicación
+         * Soporta File System Access API (si está disponible y no bloqueada por el entorno)
+         * y un respaldo automático en localStorage.
+         */
+
+        // Clave para almacenamiento local
+        const STORAGE_KEY = 'docpermiso_files_v1';
+
+        // Estado de la aplicación
+        let savedFiles = []; // Lista de archivos guardados en la sesión/localStorage
+        let fileHandlesMap = new Map(); // Almacena FileSystemFileHandle reales en memoria por ID
+        let activeFileId = null; // ID del archivo actualmente abierto en el editor
+        let isDirty = false; // Indica si hay cambios sin guardar
+        let fileIdToDelete = null; // ID temporal para el modal de eliminación
+
+        // Comprobar soporte de File System Access API
+        const supportsFileSystemAPI = typeof window.showSaveFilePicker === 'function' && typeof window.showOpenFilePicker === 'function';
+
+        // Referencias a elementos del DOM
+        const elements = {
+            toggleSidebarBtn: document.getElementById('toggleSidebarBtn'),
+            sidebar: document.getElementById('sidebar'),
+            sidebarOverlay: document.getElementById('sidebarOverlay'),
+            fileList: document.getElementById('fileList'),
+            fileCountBadge: document.getElementById('fileCountBadge'),
+            storageModeTitle: document.getElementById('storageModeTitle'),
+            storageModeDesc: document.getElementById('storageModeDesc'),
+            fileNameInput: document.getElementById('fileNameInput'),
+            fileExtSelect: document.getElementById('fileExtSelect'),
+            editorTextarea: document.getElementById('editorTextarea'),
+            statusBadge: document.getElementById('statusBadge'),
+            activeFileBanner: document.getElementById('activeFileBanner'),
+            activeFileBannerText: document.getElementById('activeFileBannerText'),
+            activeFileSourceBadge: document.getElementById('activeFileSourceBadge'),
+            wordCount: document.getElementById('wordCount'),
+            charCount: document.getElementById('charCount'),
+            lineCount: document.getElementById('lineCount'),
+            saveFileBtn: document.getElementById('saveFileBtn'),
+            newFileBtn: document.getElementById('newFileBtn'),
+            openDeviceBtn: document.getElementById('openDeviceBtn'),
+            openDeviceBtnMobile: document.getElementById('openDeviceBtnMobile'),
+            downloadCopyBtn: document.getElementById('downloadCopyBtn'),
+            permissionModal: document.getElementById('permissionModal'),
+            modalFileName: document.getElementById('modalFileName'),
+            cancelPermissionBtn: document.getElementById('cancelPermissionBtn'),
+            grantPermissionBtn: document.getElementById('grantPermissionBtn'),
+            deleteModal: document.getElementById('deleteModal'),
+            deleteFileName: document.getElementById('deleteFileName'),
+            cancelDeleteBtn: document.getElementById('cancelDeleteBtn'),
+            confirmDeleteBtn: document.getElementById('confirmDeleteBtn'),
+            toastContainer: document.getElementById('toastContainer')
+        };
+
+        /**
+         * Inicializa la aplicación al cargar la página
+         */
+        function init() {
+            // Renderizar iconos de Lucide
+            lucide.createIcons();
+
+            // Mostrar información del modo de almacenamiento
+            if (supportsFileSystemAPI) {
+                elements.storageModeTitle.textContent = 'File System API disponible';
+                elements.storageModeDesc.textContent = 'Puedes guardar y editar archivos reales directamente en tu equipo o usar respaldo local.';
+            } else {
+                elements.storageModeTitle.textContent = 'Modo almacenamiento local';
+                elements.storageModeDesc.textContent = 'Tus archivos se guardan de forma segura en el navegador con opción de descarga directa.';
+            }
+
+            // Cargar archivos guardados desde localStorage
+            loadFromLocalStorage();
+            renderFileList();
+            updateCounts();
+            bindEvents();
+        }
+
+        /**
+         * Carga los archivos desde localStorage
+         */
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    savedFiles = JSON.parse(raw);
+                }
+            } catch (err) {
+                console.error('Error al cargar archivos locales:', err);
+                savedFiles = [];
+            }
+        }
+
+        /**
+         * Persiste la lista de archivos en localStorage
+         */
+        function persistToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(savedFiles));
+            } catch (err) {
+                console.error('Error al guardar en localStorage:', err);
+                showToast('No se pudo actualizar el almacenamiento local', 'error');
+            }
+        }
+
+        /**
+         * Obtiene el nombre completo del archivo actual (nombre + extensión)
+         */
+        function getCurrentFullName() {
+            const cleanName = (elements.fileNameInput.value || 'sin-titulo').trim().replace(/[<>:"/\\|?*]/g, '-');
+            return `${cleanName}${elements.fileExtSelect.value}`;
+        }
+
+        /**
+         * Separa un nombre de archivo completo en nombre base y extensión
+         */
+        function splitFileName(fullName) {
+            const allowedExts = ['.txt', '.md', '.json', '.html'];
+            const lower = fullName.toLowerCase();
+            for (const ext of allowedExts) {
+                if (lower.endsWith(ext)) {
+                    return {
+                        base: fullName.slice(0, -ext.length) || 'sin-titulo',
+                        ext: ext
+                    };
+                }
+            }
+            return { base: fullName || 'sin-titulo', ext: '.txt' };
+        }
+
+        /**
+         * Formatea el tamaño en bytes a una cadena legible
+         */
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        /**
+         * Formatea una fecha ISO a formato legible en español
+         */
+        function formatDate(isoString) {
+            try {
+                const date = new Date(isoString);
+                return date.toLocaleString('es-ES', {
+                    day: '2-digit',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch {
+                return 'Reciente';
+            }
+        }
+
+        /**
+         * Muestra una notificación tipo toast
+         */
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-slate-900 text-white border-slate-800',
+                error: 'bg-rose-600 text-white border-rose-700',
+                info: 'bg-indigo-600 text-white border-indigo-700'
+            };
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-toast ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || icons.info}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1">${message}</span>
+            `;
+
+            elements.toastContainer.appendChild(toast);
+            lucide.createIcons({ nodes: [toast] });
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+
+        /**
+         * Actualiza el indicador de cambios guardados / sin guardar
+         */
+        function setDirtyState(dirty) {
+            isDirty = dirty;
+            if (isDirty) {
+                elements.statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/70';
+                elements.statusBadge.innerHTML = `
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span>Cambios sin guardar</span>
+                `;
+            } else {
+                elements.statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70';
+                elements.statusBadge.innerHTML = `
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    <span>Todo guardado</span>
+                `;
+            }
+        }
+
+        /**
+         * Actualiza los contadores de palabras, caracteres y líneas
+         */
+        function updateCounts() {
+            const text = elements.editorTextarea.value;
+            const chars = text.length;
+            const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+            const lines = text ? text.split('\n').length : 1;
+
+            elements.wordCount.textContent = words.toLocaleString('es-ES');
+            elements.charCount.textContent = chars.toLocaleString('es-ES');
+            elements.lineCount.textContent = lines.toLocaleString('es-ES');
+        }
+
+        /**
+         * Actualiza el banner superior del editor según el archivo activo
+         */
+        function updateActiveBanner() {
+            const file = savedFiles.find(f => f.id === activeFileId);
+            if (!file) {
+                elements.activeFileBanner.classList.add('hidden');
+                return;
+            }
+            const hasRealHandle = fileHandlesMap.has(file.id);
+            elements.activeFileBanner.classList.remove('hidden');
+            elements.activeFileBannerText.textContent = `Editando: ${file.name} · Permiso de lectura y escritura concedido`;
+            elements.activeFileSourceBadge.textContent = hasRealHandle ? 'Archivo del equipo' : 'Almacenamiento local';
+        }
+
+        /**
+         * Renderiza la lista de archivos guardados en el panel lateral
+         */
+        function renderFileList() {
+            elements.fileCountBadge.textContent = savedFiles.length;
+
+            if (savedFiles.length === 0) {
+                elements.fileList.innerHTML = `
+                    <div class="text-center py-10 px-4">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="file-x-2" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700">No hay archivos aún</p>
+                        <p class="text-xs text-slate-500 mt-1">Escribe un texto y pulsa <strong>Guardar archivo</strong> para conceder permiso y editarlo más tarde.</p>
+                    </div>
+                `;
+                lucide.createIcons({ nodes: [elements.fileList] });
+                return;
+            }
+
+            elements.fileList.innerHTML = '';
+            savedFiles.forEach(file => {
+                const isActive = file.id === activeFileId;
+                const hasRealHandle = fileHandlesMap.has(file.id);
+                const sizeBytes = new Blob([file.content || '']).size;
+
+                const card = document.createElement('div');
+                card.className = `group relative p-3 rounded-xl border transition-all cursor-pointer ${
+                    isActive
+                        ? 'bg-indigo-50/70 border-indigo-300 shadow-sm'
+                        : 'bg-white border-slate-200 hover:border-indigo-200 hover:bg-slate-50'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-start gap-2.5 min-w-0">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                                isActive ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 group-hover:bg-indigo-100 group-hover:text-indigo-700'
+                            }">
+                                <i data-lucide="file-text" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-slate-900 truncate" title="${file.name}">${file.name}</p>
+                                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                                        <span class="w-1 h-1 rounded-full bg-emerald-500"></span>
+                                        Permiso concedido
+                                    </span>
+                                    ${hasRealHandle ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200/60">Disco</span>` : ''}
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-1.5">
+                                    ${formatBytes(sizeBytes)} · ${formatDate(file.updatedAt)}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            class="delete-file-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0"
+                            title="Revocar permiso / Eliminar"
+                            data-id="${file.id}"
+                        >
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+
+                // Abrir archivo al hacer clic en la tarjeta
+                card.addEventListener('click', (e) => {
+                    if (e.target.closest('.delete-file-btn')) return;
+                    openSavedFile(file.id);
+                });
+
+                // Botón para revocar permiso / eliminar
+                const deleteBtn = card.querySelector('.delete-file-btn');
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    promptDeleteFile(file.id);
+                });
+
+                elements.fileList.appendChild(card);
+            });
+
+            lucide.createIcons({ nodes: [elements.fileList] });
+        }
+
+        /**
+         * Carga un archivo guardado en el editor para editarlo libremente
+         */
+        async function openSavedFile(fileId) {
+            const file = savedFiles.find(f => f.id === fileId);
+            if (!file) return;
+
+            // Si tiene un handle real en memoria, intentamos leer la versión más reciente
+            if (fileHandlesMap.has(fileId)) {
+                try {
+                    const handle = fileHandlesMap.get(fileId);
+                    const perm = await handle.queryPermission({ mode: 'readwrite' });
+                    if (perm === 'granted') {
+                        const diskFile = await handle.getFile();
+                        file.content = await diskFile.text();
+                    }
+                } catch (err) {
+                    console.warn('No se pudo releer desde disco, usando copia en caché:', err);
+                }
+            }
+
+            activeFileId = file.id;
+            const parts = splitFileName(file.name);
+            elements.fileNameInput.value = parts.base;
+            elements.fileExtSelect.value = parts.ext;
+            elements.editorTextarea.value = file.content || '';
+
+            updateCounts();
+            setDirtyState(false);
+            updateActiveBanner();
+            renderFileList();
+            closeSidebarMobile();
+            showToast(`Editando "${file.name}"`, 'info');
+        }
+
+        /**
+         * Abre el modal de solicitud de permiso para guardar
+         */
+        function handleSaveClick() {
+            const currentName = getCurrentFullName();
+            const existingFile = activeFileId ? savedFiles.find(f => f.id === activeFileId) : null;
+
+            // Si el archivo ya existe y ya tiene permiso concedido, guardamos directamente
+            if (existingFile && existingFile.permissionGranted) {
+                executeSaveFile(existingFile.id);
+                return;
+            }
+
+            // Si es un archivo nuevo o sin permiso aún, mostramos el modal explícito
+            elements.modalFileName.textContent = currentName;
+            elements.permissionModal.classList.remove('hidden');
+            elements.permissionModal.classList.add('flex');
+        }
+
+        /**
+         * Cierra el modal de permiso
+         */
+        function closePermissionModal() {
+            elements.permissionModal.classList.add('hidden');
+            elements.permissionModal.classList.remove('flex');
+        }
+
+        /**
+         * Ejecuta el guardado del archivo (intentando File System Access API y con fallback a localStorage)
+         */
+        async function executeSaveFile(existingId = null) {
+            closePermissionModal();
+
+            const fullName = getCurrentFullName();
+            const content = elements.editorTextarea.value;
+            const now = new Date().toISOString();
+
+            // 1. Caso: ya existe un FileSystemFileHandle activo para este archivo
+            if (existingId && fileHandlesMap.has(existingId)) {
+                try {
+                    const handle = fileHandlesMap.get(existingId);
+                    let perm = await handle.queryPermission({ mode: 'readwrite' });
+                    if (perm !== 'granted') {
+                        perm = await handle.requestPermission({ mode: 'readwrite' });
+                    }
+                    if (perm === 'granted') {
+                        const writable = await handle.createWritable();
+                        await writable.write(content);
+                        await writable.close();
+
+                        updateLocalRecord(existingId, fullName, content, now, true);
+                        showToast('Cambios actualizados en el archivo del equipo', 'success');
+                        return;
+                    }
+                } catch (err) {
+                    console.warn('No se pudo sobrescribir el handle real, usando respaldo local:', err);
+                }
+            }
+
+            // 2. Caso: archivo nuevo y el navegador soporta File System Access API
+            if (!existingId && supportsFileSystemAPI) {
+                try {
+                    const ext = elements.fileExtSelect.value;
+                    const mimeMap = {
+                        '.txt': 'text/plain',
+                        '.md': 'text/markdown',
+                        '.json': 'application/json',
+                        '.html': 'text/html'
+                    };
+
+                    const handle = await window.showSaveFilePicker({
+                        suggestedName: fullName,
+                        types: [{
+                            description: 'Archivo de texto',
+                            accept: { [mimeMap[ext] || 'text/plain']: [ext] }
+                        }]
+                    });
+
+                    const writable = await handle.createWritable();
+                    await writable.write(content);
+                    await writable.close();
+
+                    const newId = 'file_' + Date.now();
+                    fileHandlesMap.set(newId, handle);
+                    createLocalRecord(newId, handle.name || fullName, content, now);
+                    showToast('Permiso concedido y archivo guardado en tu equipo', 'success');
+                    return;
+                } catch (err) {
+                    // Si el usuario cancela explícitamente el selector nativo
+                    if (err.name === 'AbortError') {
+                        showToast('Guardado cancelado', 'info');
+                        return;
+                    }
+                    // Si falla por estar en un iframe u otra restricción, pasamos al fallback local
+                    console.warn('File System Access API bloqueada o no disponible aquí, usando fallback local:', err);
+                }
+            }
+
+            // 3. Respaldo automático en localStorage (Fallback)
+            if (existingId) {
+                updateLocalRecord(existingId, fullName, content, now, false);
+                showToast('Cambios actualizados correctamente', 'success');
+            } else {
+                const newId = 'file_' + Date.now();
+                createLocalRecord(newId, fullName, content, now);
+                showToast('Permiso concedido · Archivo guardado localmente', 'success');
+            }
+        }
+
+        /**
+         * Crea un nuevo registro en la lista de archivos guardados
+         */
+        function createLocalRecord(id, name, content, updatedAt) {
+            const newFile = {
+                id,
+                name,
+                content,
+                updatedAt,
+                permissionGranted: true
+            };
+            savedFiles.unshift(newFile);
+            activeFileId = id;
+
+            const parts = splitFileName(name);
+            elements.fileNameInput.value = parts.base;
+            elements.fileExtSelect.value = parts.ext;
+
+            persistToLocalStorage();
+            setDirtyState(false);
+            updateActiveBanner();
+            renderFileList();
+        }
+
+        /**
+         * Actualiza un registro existente
+         */
+        function updateLocalRecord(id, name, content, updatedAt) {
+            const index = savedFiles.findIndex(f => f.id === id);
+            if (index === -1) return;
+            savedFiles[index].name = name;
+            savedFiles[index].content = content;
+            savedFiles[index].updatedAt = updatedAt;
+
+            // Mover al inicio de la lista por modificación reciente
+            const [updated] = savedFiles.splice(index, 1);
+            savedFiles.unshift(updated);
+
+            persistToLocalStorage();
+            setDirtyState(false);
+            updateActiveBanner();
+            renderFileList();
+        }
+
+        /**
+         * Abre un archivo existente desde el dispositivo del usuario
+         */
+        async function openFromDevice() {
+            if (supportsFileSystemAPI) {
+                try {
+                    const [handle] = await window.showOpenFilePicker({
+                        multiple: false
+                    });
+
+                    let perm = await handle.queryPermission({ mode: 'readwrite' });
+                    if (perm !== 'granted') {
+                        perm = await handle.requestPermission({ mode: 'readwrite' });
+                    }
+
+                    const diskFile = await handle.getFile();
+                    const content = await diskFile.text();
+                    const newId = 'file_' + Date.now();
+
+                    fileHandlesMap.set(newId, handle);
+                    createLocalRecord(newId, handle.name, content, new Date().toISOString());
+                    elements.editorTextarea.value = content;
+                    updateCounts();
+                    closeSidebarMobile();
+                    showToast(`Archivo "${handle.name}" abierto con permiso de edición`, 'success');
+                    return;
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                    console.warn('showOpenFilePicker no disponible, usando input file tradicional:', err);
+                }
+            }
+
+            // Fallback usando un input type="file" oculto
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.txt,.md,.json,.html,text/*';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                try {
+                    const content = await file.text();
+                    const newId = 'file_' + Date.now();
+                    createLocalRecord(newId, file.name, content, new Date().toISOString());
+                    elements.editorTextarea.value = content;
+                    updateCounts();
+                    closeSidebarMobile();
+                    showToast(`Archivo "${file.name}" importado para editar`, 'success');
+                } catch (err) {
+                    showToast('No se pudo leer el archivo seleccionado', 'error');
+                }
+            };
+            input.click();
+        }
+
+        /**
+         * Crea un nuevo documento en blanco
+         */
+        function createNewFile() {
+            activeFileId = null;
+            elements.fileNameInput.value = 'sin-titulo';
+            elements.fileExtSelect.value = '.txt';
+            elements.editorTextarea.value = '';
+            updateCounts();
+            setDirtyState(false);
+            updateActiveBanner();
+            renderFileList();
+            elements.editorTextarea.focus();
+            showToast('Nuevo archivo creado', 'info');
+        }
+
+        /**
+         * Descarga una copia del contenido actual al dispositivo
+         */
+        function downloadCurrentCopy() {
+            const fullName = getCurrentFullName();
+            const content = elements.editorTextarea.value;
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fullName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast(`Copia "${fullName}" descargada`, 'success');
+        }
+
+        /**
+         * Abre el modal de confirmación para revocar permiso / eliminar
+         */
+        function promptDeleteFile(fileId) {
+            const file = savedFiles.find(f => f.id === fileId);
+            if (!file) return;
+            fileIdToDelete = fileId;
+            elements.deleteFileName.textContent = `"${file.name}"`;
+            elements.deleteModal.classList.remove('hidden');
+            elements.deleteModal.classList.add('flex');
+        }
+
+        /**
+         * Cierra el modal de eliminación
+         */
+        function closeDeleteModal() {
+            fileIdToDelete = null;
+            elements.deleteModal.classList.add('hidden');
+            elements.deleteModal.classList.remove('flex');
+        }
+
+        /**
+         * Revoca el permiso y elimina el archivo de la lista
+         */
+        function confirmDeleteFile() {
+            if (!fileIdToDelete) return;
+            const file = savedFiles.find(f => f.id === fileIdToDelete);
+            savedFiles = savedFiles.filter(f => f.id !== fileIdToDelete);
+            fileHandlesMap.delete(fileIdToDelete);
+
+            if (activeFileId === fileIdToDelete) {
+                activeFileId = null;
+                updateActiveBanner();
+            }
+
+            persistToLocalStorage();
+            renderFileList();
+            closeDeleteModal();
+            showToast(`Permiso revocado para "${file ? file.name : 'el archivo'}"`, 'info');
+        }
+
+        /**
+         * Controles del panel lateral en móvil
+         */
+        function toggleSidebarMobile() {
+            elements.sidebar.classList.toggle('-translate-x-full');
+            elements.sidebarOverlay.classList.toggle('hidden');
+        }
+
+        function closeSidebarMobile() {
+            elements.sidebar.classList.add('-translate-x-full');
+            elements.sidebarOverlay.classList.add('hidden');
+        }
+
+        /**
+         * Asigna todos los eventos de la interfaz
+         */
+        function bindEvents() {
+            // Editor y contadores
+            elements.editorTextarea.addEventListener('input', () => {
+                updateCounts();
+                setDirtyState(true);
+            });
+            elements.fileNameInput.addEventListener('input', () => setDirtyState(true));
+            elements.fileExtSelect.addEventListener('change', () => setDirtyState(true));
+
+            // Botones principales
+            elements.saveFileBtn.addEventListener('click', handleSaveClick);
+            elements.newFileBtn.addEventListener('click', createNewFile);
+            elements.openDeviceBtn.addEventListener('click', openFromDevice);
+            elements.openDeviceBtnMobile.addEventListener('click', openFromDevice);
+            elements.downloadCopyBtn.addEventListener('click', downloadCurrentCopy);
+
+            // Modal de permiso
+            elements.cancelPermissionBtn.addEventListener('click', closePermissionModal);
+            elements.grantPermissionBtn.addEventListener('click', () => executeSaveFile(activeFileId));
+            elements.permissionModal.addEventListener('click', (e) => {
+                if (e.target === elements.permissionModal) closePermissionModal();
+            });
+
+            // Modal de eliminación
+            elements.cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+            elements.confirmDeleteBtn.addEventListener('click', confirmDeleteFile);
+            elements.deleteModal.addEventListener('click', (e) => {
+                if (e.target === elements.deleteModal) closeDeleteModal();
+            });
+
+            // Sidebar móvil
+            elements.toggleSidebarBtn.addEventListener('click', toggleSidebarMobile);
+            elements.sidebarOverlay.addEventListener('click', closeSidebarMobile);
+
+            // Atajo de teclado Ctrl+S / Cmd+S
+            window.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                    e.preventDefault();
+                    handleSaveClick();
+                }
+            });
+        }
+
+        // Arrancar la aplicación
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
