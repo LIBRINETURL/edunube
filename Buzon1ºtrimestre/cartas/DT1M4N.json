@@ -1,0 +1,19 @@
+{
+  "nombreBuzon": "Buzón de ANTONIO",
+  "owner": "ANTONIO",
+  "id": "DT1M4N",
+  "claveDesbloqueo": "pitis",
+  "welcomeMsg": "¡Feliz trimestre!",
+  "color": "green",
+  "cartas": [
+    {
+      "id": "santa-welcome",
+      "sender": "Papá Noel 🎅",
+      "stamp": "🎄",
+      "date": "18 dic",
+      "read": false,
+      "documentoArchivo": null,
+      "content": "¡Ho, ho, ho! ¡Feliz fin de trimestre, ANTONIO!\n\nYa es Navidad y llegan las merecidas vacaciones. Tu buzón estará recibiendo cartas de tus compañeros y amigos.\n\n¡Disfruta mucho de tus cartas este 22 de diciembre!"
+    }
+  ]
+}
