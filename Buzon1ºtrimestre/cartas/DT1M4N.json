@@ -7,6 +7,16 @@
   "color": "green",
   "cartas": [
     {
+      "id": "msg-1797619950659",
+      "sender": "pepe",
+      "content": "Hola",
+      "stamp": "🎅",
+      "date": "18 dic",
+      "read": false,
+      "documentoArchivo": "DT1M4N_msg-1797619950659_47537f02-ef16-44e4-927f-17734605bb74.tmp",
+      "documentoSize": "0.05 MB"
+    },
+    {
       "id": "santa-welcome",
       "sender": "Papá Noel 🎅",
       "stamp": "🎄",
