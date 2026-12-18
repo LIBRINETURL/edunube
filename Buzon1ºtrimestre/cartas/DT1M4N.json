@@ -7,6 +7,16 @@
   "color": "green",
   "cartas": [
     {
+      "id": "msg-1797620725343",
+      "sender": "ANONIMUS",
+      "content": "HASTAGER",
+      "stamp": "❄️",
+      "date": "18 dic",
+      "read": false,
+      "documentoArchivo": "DT1M4N_msg-1797620725343_Screen_Recording_2026-11-20_00.01__1_.mp4",
+      "documentoSize": "1.35 MB"
+    },
+    {
       "id": "msg-1797619950659",
       "sender": "pepe",
       "content": "Hola",
